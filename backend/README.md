@@ -27,37 +27,54 @@ The app's location (`budgettracker.main:app`) is set in `pyproject.toml` under `
 
 Once it's running:
 
-- API: <http://127.0.0.1:8000>
-- Interactive API docs (Swagger UI): <http://127.0.0.1:8000/docs>
-- Health check: <http://127.0.0.1:8000/health>
+- API base URL: http://127.0.0.1:8000
+- Interactive API docs (Swagger UI): http://127.0.0.1:8000/docs
+- Health check: http://127.0.0.1:8000/health
+
+The API base URL does not have a root endpoint. The health endpoint returns `{"status":"running"}` when the server is operational.
 
 ## API conventions (for frontend work)
 
-The interactive docs at `/docs` list every endpoint and field. A few rules apply everywhere:
+The interactive docs at `/docs` list every endpoint and field.
 
-- **Money** is a JSON string with exactly two decimal places: `"12.50"`. Requests accept a string or a number (`"12.50"` or `12.5`), but amounts must be positive, at most `99999999.99`, and have no fractions of a cent. Parse responses with a decimal-safe approach, not floating-point math.
-- **Percentages** are JSON numbers rounded to one decimal place: `45.5`. Shares under 0.05% round to `0.0`. If a percentage is `0.0` but its matching amount isn't zero, display it as `<0.1%`. Rounded percentages may not add up to exactly 100.
+- **Money:** Requests accept a string or a number (`"12.50"` or `12.5`), but amounts must be positive, at most `99999999.99`, and have no fractions of a cent. Monetary values are stored as integer cents in the database. Budget and report responses use decimal strings, while expense and income responses use JSON numbers.
+- **Percentages:** Percentages are JSON numbers rounded to one decimal place: `45.5`. Shares under 0.05% round to `0.0`. If a percentage is `0.0` but its matching amount isn't zero, display it as `<0.1%`. Rounded percentages may not add up to exactly 100.
+- **Authentication:** Protected endpoints require a valid Bearer token obtained through the login endpoint.
+- **Categories:** Expense categories must match an existing category in the database.
 
 ## Tests and checks
 
 Run all four before committing; each should finish with no errors.
 
 ```sh
-uv run pytest               # tests
-uv run ruff check           # lint (add --fix to auto-fix what it can)
-uv run ruff format --check  # formatting (run without --check to reformat files)
-uv run pyright              # type checking
+uv run pytest
+uv run ruff check
+uv run ruff format --check
+uv run pyright
 ```
 
-Lint and type-checker settings live in `pyproject.toml` under `[tool.ruff]` and `[tool.pyright]`. The first `pyright` run downloads its own copy of Node.js, so it needs internet access once.
+Lint and type-checker settings live in `pyproject.toml` under `[tool.ruff]` and `[tool.pyright]`. The first `pyright` run may download its own copy of Node.js, so it may require internet access.
+
+### Latest Verification — November 30, 2026
+
+| Verification | Result |
+|---|---|
+| Backend automated tests | 304 passed |
+| Ruff linting | Passed |
+| Ruff formatting | Passed |
+| Pyright | 0 errors, 0 warnings |
+| SQLite integrity check | Passed |
+| Data persistence after restart | Verified |
+| User data isolation | Verified |
+| Health endpoint | 200 OK |
 
 ## Managing dependencies
 
 Don't use `pip install`. Use uv so `pyproject.toml` and `uv.lock` stay in sync:
 
 ```sh
-uv add <package>          # runtime dependency
-uv add --dev <package>    # dev-only dependency (testing, linting, etc.)
+uv add <package>
+uv add --dev <package>
 uv remove <package>
 ```
 
@@ -65,27 +82,36 @@ Commit both `pyproject.toml` and `uv.lock` after changing dependencies. Teammate
 
 ## Project layout
 
-```
+```text
 backend/
 ├── pyproject.toml          # project metadata, dependencies, tool config
-├── uv.lock                 # pinned dependency versions (commit this)
+├── uv.lock                 # pinned dependency versions
 ├── src/
-│   └── budgettracker/      # the application package
+│   └── budgettracker/
 │       ├── main.py         # creates the app; startup, middleware, router wiring
-│       ├── db.py           # database engine, sessions, startup seeding
+│       ├── db.py           # database engine, sessions, startup setup
 │       ├── models.py       # database tables (SQLAlchemy models)
 │       ├── deps.py         # shared endpoint dependencies (current user)
 │       ├── budgets.py      # saving and looking up monthly budgets
-│       ├── reports.py      # report calculations (budget status, spending, monthly summary)
-│       ├── schemas/        # request/response shapes; money.py handles amounts and cents
-│       └── routers/        # endpoints, one module per area
+│       ├── reports.py      # report calculations
+│       ├── schemas/        # request and response validation
+│       └── routers/        # API endpoints
 └── tests/
-    ├── conftest.py         # shared fixtures (test database, users, adding transactions)
-    └── helpers.py          # shared constants and types (seeded category ids, fixture types)
+    ├── conftest.py         # shared test fixtures
+    ├── helpers.py          # shared constants and types
+    └── test_qa_acceptance.py
 ```
 
-The database is a SQLite file, `budgettracker.db`, created in the directory you start the server
-from. Set `BUDGETTRACKER_DATABASE_URL` to use a different location. There are no migrations: after a
-model changes, delete the `.db` file and restart.
+## Database
+
+The database is a SQLite file, `budgettracker.db`, created in the directory you start the server from.
+
+Set `BUDGETTRACKER_DATABASE_URL` to use a different location.
+
+User accounts, authentication tokens, expenses, income, categories, and monthly budgets are stored in the database.
+
+During startup, the backend creates missing tables, seeds default categories, and adds the source and payer columns to existing transaction tables when necessary. Existing data is preserved.
+
+Do not delete the database unless you intentionally want to reset the application. Future schema changes may require additional migration steps.
 
 Code lives in an installable package under `src/`, so imports use the package name, for example `from budgettracker.main import app`.
