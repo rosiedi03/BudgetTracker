@@ -133,9 +133,9 @@ Following the initial QA report, corrective changes were implemented to address 
 
 | Verification | Result |
 | --- | --- |
-| Backend automated tests | 304 passed |
+| Backend automated tests | 308 passed |
 | Frontend automated tests | 3 passed |
-| Total automated tests | 307 passed |
+| Total automated tests | 311 passed |
 | Backend linting | Passed |
 | Backend formatting | Passed |
 | Backend type checking | Passed |
