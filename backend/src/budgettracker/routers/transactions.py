@@ -1,9 +1,10 @@
 """Expense and income endpoints."""
 
 from datetime import date
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel
 from sqlalchemy import select
 
 from budgettracker.db import SessionDep
@@ -14,10 +15,21 @@ from budgettracker.schemas.money import MoneyInput, cents_to_decimal, decimal_to
 router = APIRouter(tags=["transactions"])
 
 
+def validate_date(value: date) -> date:
+    if value < date(2000, 1, 1):
+        raise ValueError("Date cannot be before January 1, 2000")
+    if value > date.today():
+        raise ValueError("Date cannot be in the future")
+    return value
+
+
+TransactionDate = Annotated[date, AfterValidator(validate_date)]
+
+
 class Expense(BaseModel):
     amount: MoneyInput
     category: str
-    date: date
+    date: TransactionDate
     description: str = ""
     payer: str = ""
 
@@ -25,7 +37,7 @@ class Expense(BaseModel):
 class Income(BaseModel):
     amount: MoneyInput
     source: str
-    date: date
+    date: TransactionDate
     description: str = ""
 
 

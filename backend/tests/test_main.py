@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -130,3 +130,38 @@ def test_user_data_isolation():
     assert client.put("/expenses/0", json=expense, headers=user_b).status_code == 404
     assert client.delete("/expenses/0", headers=user_b).status_code == 404
     assert len(client.get("/expenses", headers=user_a).json()) == 1
+
+
+def test_invalid_expense_dates():
+    headers = login_headers()
+    for invalid_date in ["1999-12-31", (date.today() + timedelta(days=1)).isoformat()]:
+        data = {"amount": 50, "category": "Food", "date": invalid_date}
+        assert client.post("/expenses", json=data, headers=headers).status_code == 422
+    assert client.get("/expenses", headers=headers).json() == []
+
+
+def test_invalid_income_dates():
+    headers = login_headers()
+    for invalid_date in ["1999-12-31", (date.today() + timedelta(days=1)).isoformat()]:
+        data = {"amount": 100, "source": "Salary", "date": invalid_date}
+        assert client.post("/income", json=data, headers=headers).status_code == 422
+    assert client.get("/income", headers=headers).json() == []
+
+
+def test_invalid_expense_update_date():
+    headers = login_headers()
+    data = {"amount": 50, "category": "Food", "date": date.today().isoformat()}
+    assert client.post("/expenses", json=data, headers=headers).status_code == 200
+    for invalid_date in ["1999-12-31", (date.today() + timedelta(days=1)).isoformat()]:
+        data["date"] = invalid_date
+        assert client.put("/expenses/0", json=data, headers=headers).status_code == 422
+    assert client.get("/expenses", headers=headers).json()[0]["date"] == date.today().isoformat()
+
+
+def test_valid_transaction_dates():
+    headers = login_headers()
+    for valid_date in ["2000-01-01", date.today().isoformat()]:
+        expense = {"amount": 50, "category": "Food", "date": valid_date}
+        income = {"amount": 100, "source": "Salary", "date": valid_date}
+        assert client.post("/expenses", json=expense, headers=headers).status_code == 200
+        assert client.post("/income", json=income, headers=headers).status_code == 200
