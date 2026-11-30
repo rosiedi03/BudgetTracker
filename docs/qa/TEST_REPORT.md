@@ -101,7 +101,7 @@ Seven defects found, all open.
 - Expected: date 11/13. Actual: 11/14. `today()` on App.tsx line 15 uses `toISOString()`, which is
   UTC. The same call for the month picker is fine because it uses local time.
 
-## How to re-run
+## Original Testing Instructions
 
 ```sh
 cd backend
@@ -147,3 +147,17 @@ Following the initial QA report, corrective changes were implemented to address 
 The frontend and backend are now integrated and functional.
 
 A complete rerun of all manual acceptance test cases and final QA approval remain pending.
+
+### Current Frontend Testing Instructions
+
+The original frontend ZIP has been replaced by the updated source files in the frontend/ directory.
+
+From the repository root, run:
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+npm run dev
+```
