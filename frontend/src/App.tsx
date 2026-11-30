@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowDownLeft, ArrowUpRight, Wallet, Plus, LayoutDashboard, ReceiptText,
-  ChartNoAxesCombined, Settings2, Search, Bell, ChevronDown, CalendarDays,
+  ChartNoAxesCombined, Search, CalendarDays,
   Utensils, CarFront, House, Clapperboard, ShoppingBag, Ellipsis, Pencil,
   Trash2, X, Check, TrendingUp, CircleDollarSign, Menu, RefreshCw, AlertCircle
 } from "lucide-react";
@@ -126,6 +126,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [income, setIncome] = useState<Income[]>([]);
   const [budget, setBudget] = useState<number>(0);
+  const [email, setEmail] = useState("");
   const [modal, setModal] = useState<ModalKind>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [activePage, setActivePage] = useState("Overview");
@@ -154,6 +155,18 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    let active = true;
+
+    api.me()
+      .then(user => {
+        if (active) setEmail(user.email);
+      })
+      .catch(() => { /* keep the generic account label */ });
+
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
   let active = true;
@@ -263,6 +276,8 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
     setModal(kind);
   }
 
+  const avatarInitial = email.charAt(0).toUpperCase();
+
   const navItems = [
     { label: "Overview", icon: <LayoutDashboard size={19} /> },
     { label: "Transactions", icon: <ReceiptText size={19} /> },
@@ -301,21 +316,16 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             <p>Keep an eye on your spending and make your money work for you.</p>
           </div>
 
-          <button className="nav-item muted">
-            <Settings2 size={19} /><span>Settings</span>
-          </button>
-
           <button className="nav-item muted" onClick={onLogout}>
             <span>Log out</span>
           </button>
 
           <div className="profile">
-            <div className="avatar">WD</div>
+            <div className="avatar">{avatarInitial}</div>
             <div className="profile-copy">
-              <strong>My account</strong>
+              <strong title={email}>{email || "My account"}</strong>
               <span>Personal workspace</span>
             </div>
-            <ChevronDown size={16} />
           </div>
         </div>
       </aside>
@@ -344,11 +354,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
               />
             </div>
 
-            <button className="icon-button notification" aria-label="Notifications">
-              <Bell size={19} /><i />
-            </button>
-
-            <div className="avatar top-avatar">WD</div>
+            <div className="avatar top-avatar">{avatarInitial}</div>
           </div>
         </header>
 
