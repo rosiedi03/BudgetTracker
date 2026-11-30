@@ -114,3 +114,36 @@ uv run ruff check && uv run ruff format --check && uv run pyright
 Frontend: unzip `budget-tracker-frontend.zip`, then `npm install`, `npm test`, `npm run build`.
 
 The 14 `xfailed` results are parametrized runs of the 8 failing backend test cases.
+
+## Development and Regression Testing Update — November 30, 2026
+
+Following the initial QA report, corrective changes were implemented to address the seven reported defects.
+
+| Defect | Corrective Action | Status |
+| --- | --- | --- |
+| DEF-01 | Fixed frontend rendering and build errors | Verified |
+| DEF-02 | Connected expenses and income to SQLite | Verified |
+| DEF-03 | Implemented frontend authentication and authorization headers | Verified |
+| DEF-04 | Added transaction amount and category validation | Verified |
+| DEF-05 | Added email and password validation | Verified |
+| DEF-06 | Connected monthly budgets to the backend database | Verified |
+| DEF-07 | Changed default dates from UTC to local time | Fixed; specific retest pending |
+
+### Regression Testing Results
+
+| Verification | Result |
+| --- | --- |
+| Backend automated tests | 304 passed |
+| Frontend automated tests | 3 passed |
+| Total automated tests | 307 passed |
+| Backend linting | Passed |
+| Backend formatting | Passed |
+| Backend type checking | Passed |
+| Frontend build | Passed |
+| Database integrity | Passed |
+| Data persistence after restart | Verified |
+| User data isolation | Verified |
+
+The frontend and backend are now integrated and functional.
+
+A complete rerun of all manual acceptance test cases and final QA approval remain pending.
