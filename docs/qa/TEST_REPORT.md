@@ -115,7 +115,7 @@ Frontend: unzip `budget-tracker-frontend.zip`, then `npm install`, `npm test`, `
 
 The 14 `xfailed` results are parametrized runs of the 8 failing backend test cases.
 
-## Development and Regression Testing Update — November 30, 2026
+## Development and Regression Testing Update - November 30, 2026
 
 Following the initial QA report, corrective changes were implemented to address the seven reported defects.
 
