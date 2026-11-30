@@ -1,3 +1,4 @@
+import re
 import secrets
 from datetime import UTC, datetime, timedelta
 
@@ -29,8 +30,10 @@ class LoginData(BaseModel):
 @router.post("/register")
 def register(data: RegisterData, session: SessionDep):
     email = data.email.strip().lower()
-    if not email or "@" not in email:
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise HTTPException(status_code=422, detail="Invalid email")
+    if not data.password.strip():
+        raise HTTPException(status_code=422, detail="Invalid password")
     existing = session.scalar(select(DBUser).where(DBUser.email == email))
     if existing:
         raise HTTPException(status_code=409, detail="User already exists")

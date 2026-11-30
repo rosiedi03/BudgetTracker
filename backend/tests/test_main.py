@@ -1,24 +1,13 @@
 from datetime import UTC, datetime, timedelta
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from budgettracker.main import app
 from budgettracker.models import AuthToken, User
-from budgettracker.routers.transactions import expenses, incomes
 
 client = TestClient(app)
-
-
-@pytest.fixture(autouse=True)
-def clear_data():
-    expenses.clear()
-    incomes.clear()
-    yield
-    expenses.clear()
-    incomes.clear()
 
 
 # Register and log in a user
@@ -36,7 +25,7 @@ def test_health():
 
 def test_expense():
     headers = login_headers()
-    data = {"amount": 50, "category": "Groceries", "date": "2026-11-11"}
+    data = {"amount": 50, "category": "Food", "date": "2026-11-11"}
     assert client.post("/expenses", json=data, headers=headers).status_code == 200
     response = client.get("/expenses", headers=headers)
     assert response.status_code == 200
@@ -45,7 +34,7 @@ def test_expense():
 
 def test_invalid_expense():
     headers = login_headers()
-    data = {"amount": -50, "category": "Groceries", "date": "2026-11-11"}
+    data = {"amount": -50, "category": "Food", "date": "2026-11-11"}
     assert client.post("/expenses", json=data, headers=headers).status_code == 422
     assert client.get("/expenses", headers=headers).json() == []
 

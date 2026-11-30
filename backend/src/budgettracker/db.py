@@ -5,7 +5,7 @@ from collections.abc import Generator
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy import Engine, create_engine, event, select
+from sqlalchemy import Engine, create_engine, event, inspect, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from budgettracker.models import Base, Category
@@ -58,11 +58,16 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 
 def init_db(engine: Engine) -> None:
-    """Create missing tables and seed the default categories. Safe to run on every startup.
-
-    Existing tables are never altered: after changing a model, delete the .db file and restart.
-    """
+    """Create tables, update transaction columns and seed categories."""
     Base.metadata.create_all(engine)
+
+    with engine.begin() as connection:
+        columns = {column["name"] for column in inspect(connection).get_columns("transactions")}
+        if "source" not in columns:
+            connection.exec_driver_sql("ALTER TABLE transactions ADD COLUMN source VARCHAR(255)")
+        if "payer" not in columns:
+            connection.exec_driver_sql("ALTER TABLE transactions ADD COLUMN payer VARCHAR(255)")
+
     with Session(engine) as session:
         _seed_categories(session)
         session.commit()

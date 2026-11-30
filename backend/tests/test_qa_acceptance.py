@@ -9,8 +9,6 @@ defect is fixed, its test starts passing, pytest reports that as a failure, and 
 removed. That keeps the defect log and the code in step.
 """
 
-from collections.abc import Generator
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -18,7 +16,6 @@ from sqlalchemy.orm import Session
 
 from budgettracker.main import app
 from budgettracker.models import AuthToken, Transaction, utc_now
-from budgettracker.routers.transactions import expenses, incomes
 
 PASSWORD = "TestPass123"
 EXPENSE = {"amount": 42.5, "category": "Food", "date": "2026-11-05", "description": "Groceries"}
@@ -40,16 +37,6 @@ PROTECTED_ENDPOINTS = [
     ("GET", "/reports/2026/11/spending-by-category", None),
     ("GET", "/reports/2026/11/summary", None),
 ]
-
-
-@pytest.fixture(autouse=True)
-def clear_in_memory_transactions() -> Generator[None]:
-    """Expenses and income are module-level dicts (DEF-02), so they'd leak between tests."""
-    expenses.clear()
-    incomes.clear()
-    yield
-    expenses.clear()
-    incomes.clear()
 
 
 @pytest.fixture
@@ -90,13 +77,11 @@ def test_tc03_password_under_eight_characters_is_rejected(api: TestClient, passw
     assert register(api, "new@example.com", password) == 422
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-05: any text containing '@' is accepted as an email")
 @pytest.mark.parametrize("email", ["a@", "@", "a b@c", "@example.com"])
 def test_tc04_malformed_email_is_rejected(api: TestClient, email: str):
     assert register(api, email) == 422
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-05: a password of eight spaces is accepted")
 def test_tc05_blank_password_is_rejected(api: TestClient):
     assert register(api, "new@example.com", " " * 8) == 422
 
@@ -194,7 +179,6 @@ def test_tc14_updating_or_deleting_a_missing_expense_returns_404(api: TestClient
     assert api.delete("/expenses/-1", headers=headers).status_code == 404
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-04: expense category isn't checked against /categories")
 @pytest.mark.parametrize("category", ["NotACategory", ""])
 def test_tc15_unknown_expense_category_is_rejected(api: TestClient, category: str):
     headers = login(api)
@@ -202,7 +186,6 @@ def test_tc15_unknown_expense_category_is_rejected(api: TestClient, category: st
     assert response.status_code == 422
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-04: expenses skip the money rules used by budgets")
 @pytest.mark.parametrize("amount", [0.001, 12.345, 100_000_000])
 def test_tc16_expense_amount_follows_the_money_rules(api: TestClient, amount: float):
     """backend/README.md: at most two decimal places and at most 99,999,999.99."""
@@ -289,7 +272,6 @@ def test_tc23_reports_for_an_empty_month_are_all_zero(api: TestClient):
     assert (status["spent"], status["limit"], status["percent_used"]) == ("0.00", None, None)
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-02: API expenses never reach the database")
 def test_tc24_an_added_expense_counts_against_the_budget(api: TestClient):
     headers = login(api)
     api.put("/budgets/2026/11", json={"limit": "500.00"}, headers=headers)
@@ -300,7 +282,6 @@ def test_tc24_an_added_expense_counts_against_the_budget(api: TestClient):
     assert status["percent_used"] == 8.5
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-02: API expenses never reach the database")
 def test_tc25_an_added_expense_appears_in_spending_by_category(api: TestClient):
     headers = login(api)
     api.post("/expenses", json=EXPENSE, headers=headers)
@@ -309,7 +290,6 @@ def test_tc25_an_added_expense_appears_in_spending_by_category(api: TestClient):
     assert [category["category_name"] for category in report["categories"]] == ["Food"]
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-02: API income never reaches the database")
 def test_tc26_added_income_appears_in_the_monthly_summary(api: TestClient):
     headers = login(api)
     api.post("/income", json=INCOME, headers=headers)
@@ -347,7 +327,6 @@ def test_tc28_users_cannot_see_or_change_each_others_budgets(api: TestClient):
 # ---- FR8: data is stored permanently ----
 
 
-@pytest.mark.xfail(strict=True, reason="DEF-02: transactions are kept in memory, lost on restart")
 def test_tc29_transactions_are_saved_to_the_database(api: TestClient, session: Session):
     headers = login(api)
     api.post("/expenses", json=EXPENSE, headers=headers)
