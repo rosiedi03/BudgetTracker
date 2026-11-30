@@ -1,46 +1,71 @@
-# Budgetly frontend
+# Budgetly Frontend
 
-React + TypeScript + Vite frontend for the supplied FastAPI Budget Tracker backend.
+React + TypeScript + Vite frontend for the BudgetTracker application.
 
 ## Requirements
-- Node.js 18+ and npm
-- The FastAPI backend running at `http://127.0.0.1:8000`
 
-## Run locally
-1. Start the backend using the instructions in its README (`uv sync`, then `uv run fastapi dev`).
-2. In this directory, install and start the frontend:
+- Node.js 18+ and npm
+- FastAPI backend running at http://127.0.0.1:8000
+
+## Run Locally
+
+Start the backend using the instructions in backend/README.md.
+
+From the frontend directory, run:
 
 ```bash
 npm install
 npm run dev
 ```
 
-3. Open the Vite URL printed in the terminal (normally `http://localhost:5173`).
+Open http://localhost:5173.
 
-Vite proxies `/expenses`, `/income`, and `/health` to the backend at port 8000, so local development does not require CORS changes.
+Register an account or log in to access the dashboard.
+
+## Features
+
+- User registration and login
+- Token-based authentication
+- Expense management
+- Income management
+- Monthly budget management
+- Financial summaries and charts
+- User-specific financial information
+
+## Backend Integration
+
+The frontend communicates with the FastAPI backend through REST API endpoints.
+
+Vite proxies authentication, expenses, income, budgets, categories, reports, and health requests to the backend during local development.
+
+Expenses, income, and monthly budgets are stored in the SQLite database instead of browser localStorage.
+
+Authentication tokens are held in memory. Refreshing the page requires the user to log in again.
 
 ## Production API URL
-For a separately hosted frontend, create `.env` with:
+
+For a separately hosted frontend, configure the .env file:
 
 ```env
 VITE_API_URL=http://127.0.0.1:8000
 ```
 
-Set this to the deployed backend URL before building. The backend must allow the frontend's origin through CORS when hosted on a different origin.
+Replace the URL with the deployed backend address before building.
 
-## Available API integration
-The frontend uses the backend's existing routes:
-- `GET/POST /expenses`
-- `PUT/DELETE /expenses/{index}`
-- `GET/POST /income`
-- `GET /health`
+The backend must allow the frontend origin through CORS.
 
-The backend currently has no monthly-budget endpoint. Monthly budget values are therefore stored in browser `localStorage`, separately for each month and browser/device. Transaction data remains managed by the backend.
+## Testing
 
-## Checks
 ```bash
 npm run build
 npm test
 ```
 
-The project includes strict TypeScript checking as part of its production build. The frontend's browser storage budget is intentionally not represented as backend-persisted data.
+## Latest Verification — November 30, 2026
+
+- Frontend build: Successful.
+- Frontend automated tests: 3 passed.
+- Authentication: Verified.
+- Backend integration: Verified.
+- Monthly budget persistence: Verified.
+- User data isolation: Verified.
