@@ -961,6 +961,8 @@ function Modal({ kind, editing, onClose, onExpense, onIncome, onBudget, currentB
                 <input
                   type="date"
                   required
+                  min="2000-01-01"
+                  max={today()}
                   value={date}
                   onChange={e => setDate(e.target.value)}
                 />
