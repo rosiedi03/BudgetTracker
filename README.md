@@ -142,11 +142,8 @@ BudgetTracker/
 ├── frontend/
 ├── docs/
 │   └── qa/
-├── budget-tracker-frontend.zip
 ├── .gitignore
 └── README.md
 ```
 
 The frontend/ directory contains the updated working frontend.
-
-The original frontend ZIP is retained for reference and is not required to run the application.
